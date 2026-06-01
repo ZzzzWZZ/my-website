@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>撕名牌线下导演辅助器-修复版</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+        color: #f5f6fa;
+        overflow: hidden;
+    }
+    .container {
+        background: rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        padding: 35px 25px;
+        border-radius: 24px;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255,255,255,0.1);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        text-align: center;
+        width: 92%;
+        max-width: 480px;
+    }
+    
+    h1 { font-size: 26px; font-weight: 700; margin-bottom: 25px; letter-spacing: 2px; color: #ffffff; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+    h2 { font-size: 20px; margin-bottom: 20px; color: #00d2d3; }
+    
+    .page { display: none; }
+    .active { display: block; animation: fadeIn 0.3s ease forwards; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .input-group { margin-bottom: 20px; text-align: left; }
+    .input-group label { display: block; margin-bottom: 8px; font-size: 14px; color: #b2bec3; }
+    input {
+        width: 100%;
+        padding: 14px;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 12px;
+        font-size: 16px;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        outline: none;
+    }
+    input:focus { border-color: #00d2d3; }
+    
+    .btn {
+        width: 100%;
+        padding: 14px;
+        font-size: 16px;
+        font-weight: 600;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #00d2d3 0%, #00a8ff 100%); color: white; }
+    .btn-success { background: linear-gradient(135deg, #1dd1a1 0%, #10ac84 100%); color: white; }
+    .btn-danger { background: linear-gradient(135deg, #ff6b6b 0%, #ee5253 100%); color: white; }
+    .btn-secondary { background: rgba(255,255,255,0.15); color: white; }
+
+    .dashboard {
+        background: rgba(0, 0, 0, 0.25);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .timer-display { font-size: 42px; font-weight: bold; color: #ff9f43; font-family: monospace; margin: 10px 0; }
+    
+    .status-bar { display: flex; justify-content: space-around; margin: 15px 0; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 10px; }
+    .status-item { font-size: 14px; }
+    .status-item span { display: block; font-size: 22px; font-weight: bold; margin-top: 5px; }
+    .count-live { color: #1dd1a1; }
+    .count-die { color: #ff6b6b; }
+
+    .log-container {
+        background: rgba(0,0,0,0.3);
+        border-radius: 12px;
+        padding: 12px;
+        max-height: 100px;
+        overflow-y: auto;
+        text-align: left;
+        font-size: 13px;
+        color: #c8d6e5;
+    }
+    .log-item { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+</style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div id="page-1" class="page active">
+        <h1>撕名牌辅助系统</h1>
+        <p style="color:#b2bec3; font-size:14px; margin-bottom:30px;">—— 线下撕名牌导演控制台 ——</p >
+        
+        <div class="input-group">
+            <input type="number" id="home-room-input" placeholder="请输入4位房间号">
+        </div>
+        
+        <button class="btn btn-primary" onclick="toPage2()">我是房主 (去设置房间)</button>
+        <button class="btn btn-secondary" onclick="joinAsGuest()">我是玩家 (直接加入)</button>
+    </div>
+
+    <div id="page-2" class="page">
+        <h2>房间参数设置</h2>
+        
+        <div class="input-group">
+            <label>当前房间号</label>
+            <input type="text" id="p2-room-id" readonly style="color:#00d2d3; font-weight:bold;">
+        </div>
+        <div class="input-group">
+            <label>设置本局总人数 (人)</label>
+            <input type="number" id="p2-player-count" value="10" min="2" max="100">
+        </div>
+        <div class="input-group">
+            <label>设置游戏限时 (分钟)</label>
+            <input type="number" id="p2-game-time" value="30" min="1" max="180">
+        </div>
+
+        <button class="btn btn-success" onclick="toPage3(true)">完成设置，创建并进入房间</button>
+        <button class="btn btn-secondary" onclick="backToHome()">返回首页</button>
+    </div>
+
+    <div id="page-3" class="page">
+        <div style="display:flex; justify-content:space-between; font-size:14px; color:#b2bec3; margin-bottom:10px;">
+            <span>房间号: <b id="p3-room-id" style="color:#00d2d3;">0000</b></span>
+            <span id="p3-identity-tag" style="background:rgba(255,255,255,0.1); padding:2px 8px; border-radius:4px;">-</span>
+        </div>
+
+        <div class="dashboard">
+            <div style="font-size:14px; color:#b2bec3;">倒计时</div>
+            <div class="timer-display" id="game-timer">00:00</div>
+            
+            <div class="status-bar">
+                <div class="status-item">存活人数<span class="count-live" id="live-num">0</span></div>
+                <div class="status-item">已淘汰<span class="count-die" id="die-num">0</span></div>
+            </div>
+        </div>
+
+        <div id="master-controls" style="display:none; margin-bottom:20px;">
+            <button class="btn btn-primary" id="start-btn" onclick="triggerStart()">▶ 开启游戏播报</button>
+            <button class="btn btn-danger" onclick="triggerKill()">⚡ 点击录入淘汰</button>
+        </div>
+
+        <div id="guest-controls" style="display:none; margin-bottom:20px; padding:10px; background:rgba(255,255,255,0.05); border-radius:10px;">
+            <p id="guest-status-text" style="color:#f1c40f; font-size:15px;">等待房主开启游戏...</p >
+        </div>
+
+        <div style="text-align:left; margin-bottom:8px; font-size:12px; color:#b2bec3;">实时战况通知：</div>
+        <div class="log-container" id="log-box"></div>
+
+        <button class="btn btn-secondary" style="margin-top:20px; font-size:14px; padding:10px;" onclick="backToHome()">退出房间</button>
+    </div>
+
+</div>
+
+<script>
+    // 全局状态
+    let gameState = {};
+
+    // 核心重置函数：清理所有计时器、变量、按钮和文案
+    function resetGameState() {
+        if(gameState.timerInterval) {
+            clearInterval(gameState.timerInterval);
+        }
+        gameState = {
+            isMaster: false,
+            roomId: "",
+            totalPlayers: 0,
+            livePlayers: 0,
+            diePlayers: 0,
+            totalSeconds: 0,
+            timerInterval: null,
+            isStarted: false
+        };
+        // 还原房主开启游戏按钮样式
+        const startBtn = document.getElementById('start-btn');
+        startBtn.disabled = false;
+        startBtn.style.background = 'linear-gradient(135deg, #00d2d3 0%, #00a8ff 100%)';
+        startBtn.innerText = "▶ 开启游戏播报";
+    }
+
+    function speak(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            let msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'zh-CN';
+            msg.rate = 1.1;
+            window.speechSynthesis.speak(msg);
+        }
+    }
+
+    function showPage(pageNum) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(`page-${pageNum}`).classList.add('active');
+    }
+
+    // 1页 -> 2页 (房主去设置)
+    function toPage2() {
+        resetGameState(); // 建立新局前，清空旧数据
+        let inputId = document.getElementById('home-room-input').value.trim();
+        if(!inputId) {
+            inputId = Math.floor(1000 + Math.random() * 9000).toString(); 
+        }
+        gameState.roomId = inputId;
+        document.getElementById('p2-room-id').value = inputId;
+        showPage(2);
+    }
+
+    // 1页 -> 3页 (玩家直接加入)
+    function joinAsGuest() {
+        resetGameState(); // 加入新房间前，清空旧数据
+        let inputId = document.getElementById('home-room-input').value.trim();
+        if(!inputId) {
+            alert("请输入4位房间号才能加入！");
+            return;
+        }
+        gameState.roomId = inputId;
+        gameState.isMaster = false;
+        
+        // 【核心修复】让玩家输入的房号能够精准渲染到第三界面上
+        gameState.totalPlayers = 10; 
+        gameState.livePlayers = 10;
+        gameState.diePlayers = 0;
+        gameState.totalSeconds = 30 * 60;
+
+        toPage3();
+    }
+
+    // 正式进入第三界面
+    function toPage3() {
+        if(gameState.isMaster) {
+            gameState.totalPlayers = parseInt(document.getElementById('p2-player-count').value) || 10;
+            let mins = parseInt(document.getElementById('p2-game-time').value) || 30;
+            gameState.totalSeconds = mins * 60;
+            gameState.livePlayers = gameState.totalPlayers;
+            gameState.diePlayers = 0;
+        }
+
+        // 数据写入第三界面渲染
+        document.getElementById('p3-room-id').innerText = gameState.roomId;
+        document.getElementById('live-num').innerText = gameState.livePlayers;
+        document.getElementById('die-num').innerText = gameState.diePlayers;
+        updateTimerDisplay();
+
+        // 身份判断与权限分配
+        if(gameState.isMaster) {
+            document.getElementById('p3-identity-tag').innerText = "导演/房主面板";
+            document.getElementById('p3-identity-tag').style.color = "#00d2d3";
+            document.getElementById('master-controls').style.display = 'block';
+            document.getElementById('guest-controls').style.display = 'none';
+            document.getElementById('log-box').innerHTML = `<div class="log-item" style="color:#1dd1a1;">[系统] 房间 ${gameState.roomId} 创建成功！点击下方按钮开启游戏。</div>`;
+        } else {
+            document.getElementById('p3-identity-tag').innerText = "玩家辅助面板";
+            document.getElementById('p3-identity-tag').style.color = "#f1c40f";
+            document.getElementById('master-controls').style.display = 'none';
+            document.getElementById('guest-controls').style.display = 'block';
+            document.getElementById('log-box').innerHTML = `<div class="log-item" style="color:#00a8ff;">[系统] 成功加入房间 ${gameState.roomId}，请等待房主开局。</div>`;
+        }
+
+        showPage(3);
+    }
+
+    function triggerStart() {
+        if(gameState.isStarted) return;
+        gameState.isStarted = true;
+        
+        document.getElementById('start-btn').disabled = true;
+        document.getElementById('start-btn').style.background = '#7f8c8d';
+        document.getElementById('start-btn').innerText = "游戏正在进行中";
+        
+        addLog("【系统通知】全员准备，游戏正式开始！", "#1dd1a1");
+        startCountDown();
+        speak("全员请注意，全员请注意。游戏正式开始，请保护好你们的名牌。游戏正式开始！");
+    }
+
+    function triggerKill() {
+        if(!gameState.isStarted) {
+            alert("游戏还没开始，无法录入淘汰！");
+            return;
+        }
+        if(gameState.livePlayers <= 1) {
+            alert("场上仅剩最后1位幸存者，游戏已经结束。");
+            return;
+        }
+
+        gameState.livePlayers--;
+        gameState.diePlayers++;
+        
+        document.getElementById('live-num').innerText = gameState.livePlayers;
+        document.getElementById('die-num').innerText = gameState.diePlayers;
+
+        addLog(`【淘汰警报】 1名玩家被淘汰！目前场上剩余 ${gameState.livePlayers} 人。`, "#ff6b6b");
+        speak(`玩家， 淘汰！ 玩家， 淘汰！ 目前场上还剩 ${gameState.livePlayers} 人。`);
+
+        if(gameState.livePlayers === 1) {
+            endGame("幸存者决出");
+        }
+    }
+
+    function startCountDown() {
+        clearInterval(gameState.timerInterval);
+        gameState.timerInterval = setInterval(() => {
+            if(gameState.totalSeconds <= 0) {
+                clearInterval(gameState.timerInterval);
+                endGame("时间到");
+                return;
+            }
+            gameState.totalSeconds--;
+            updateTimerDisplay();
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        let m = Math.floor(gameState.totalSeconds / 60);
+        let s = gameState.totalSeconds % 60;
+        document.getElementById('game-timer').innerText = 
+            `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function endGame(reason) {
+        clearInterval(gameState.timerInterval);
+        if(reason === "时间到") {
+            addLog("【时间截止】比赛结束！所有人停手！", "#ff9f43");
+            speak("全员请注意，时间截止，比赛结束！所有人请立刻停手！");
+        } else {
+            addLog("【终局公告】比赛结束，终极幸存者已诞生！", "#f1c40f");
+            speak("全员请注意，终极幸存者已经诞生，游戏结束！");
+        }
+    }
+
+    function addLog(text, color = "#fff") {
+        let logBox = document.getElementById('log-box');
+        let item = document.createElement('div');
+        item.className = 'log-item';
+        item.style.color = color;
+        item.innerText = text;
+        logBox.appendChild(item);
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    // 彻底清除状态并退回首页
+    function backToHome() {
+        resetGameState();
+        document.getElementById('home-room-input').value = '';
+        showPage(1);
+    }
+</script>
+
+</body>
+</html>
